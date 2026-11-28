@@ -11,4 +11,4 @@ class StoreCreate(BaseModel):
     city: str
     state: str
     type: str
-    cluester: int
+    cluster: int
