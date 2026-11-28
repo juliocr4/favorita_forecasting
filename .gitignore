@@ -164,4 +164,4 @@ cython_debug/
 
 /notebooks/
 /datalake/
-/.env.local
+/.env
