@@ -165,3 +165,4 @@ cython_debug/
 /notebooks/
 /datalake/
 /.env
+/logs/
