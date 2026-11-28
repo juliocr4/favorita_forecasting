@@ -1,0 +1,27 @@
+name: favorita_forecast
+
+x-conexion-bd: &conexion-bd
+  DATABASE_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+
+services:
+  db:
+    image: postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - datos_bd:/var/lib/postgresql
+    ports:
+      - "${DB_PORT:-5432}:5432"                     # solo para conectarte desde tu PC (notebooks, DBeaver)
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos_bd:
+  datos_mlflow:
