@@ -14,6 +14,6 @@ class Test(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     date: Mapped[date] = mapped_column(Date)
-    store_nbr: Mapped[int] = mapped_column(Integer, ForeignKey("favorita_forecast.data.stores.store_nbr"))
+    store_nbr: Mapped[int] = mapped_column(Integer, ForeignKey("data.stores.store_nbr"))
     family: Mapped[str] = mapped_column(Text)
     onpromotion: Mapped[int] = mapped_column(Integer)
