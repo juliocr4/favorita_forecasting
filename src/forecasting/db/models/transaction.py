@@ -13,5 +13,5 @@ class Transaction(Base):
     )
 
     date: Mapped[date] = mapped_column(Date, primary_key=True)
-    store_nbr: Mapped[int] = mapped_column(Integer, ForeignKey("favorita_forecast.data.stores.store_nbr"), primary_key=True)
+    store_nbr: Mapped[int] = mapped_column(Integer, ForeignKey("data.stores.store_nbr"), primary_key=True)
     transactions: Mapped[int] = mapped_column(Integer)
