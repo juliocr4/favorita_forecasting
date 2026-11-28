@@ -11,7 +11,7 @@ def transform(raw_dir: str | Path, processed_dir: str | Path):
     holidays.to_csv(processed_dir/'holiday.csv', index=False)
 
     oil = pd.read_csv(raw_dir/'oil.csv', parse_dates = ['date'])
-    oil_ts = pd.Series(data=oil.dcoilwtico, index=oil.date)
+    oil_ts = pd.Series(data=oil.dcoilwtico.values, index=oil.date)
     oil_ts = oil_ts.interpolate('time').bfill()
     oil_ts.to_csv(processed_dir/'oil.csv', index=False)
 
