@@ -8,7 +8,6 @@ class HolidayCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    holiday_id: int
     date: date
     type: str
     locale: str
