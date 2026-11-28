@@ -18,7 +18,7 @@ def login_kaggle() -> None:
     os.environ["KAGGLE_API_TOKEN"] = auth.api_token
 
 
-def get_kaggle_data(competition: str, output_dir: str | Path | None = None) -> Path:
+def get_kaggle_data(competition: str, output_dir: str | Path | None = None):
     login_kaggle()
 
     if output_dir is not None:
@@ -29,4 +29,3 @@ def get_kaggle_data(competition: str, output_dir: str | Path | None = None) -> P
         handle=competition,
         output_dir=str(output_dir) if output_dir else None,
     )
-    return Path(path)
