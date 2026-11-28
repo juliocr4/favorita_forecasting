@@ -15,7 +15,7 @@ def login_kaggle() -> None:
             f"as environment variables or in {{project_root}}/.env.local"
         ) from e
 
-    os.environ["KAGGLE_API_TOKEN"] = auth.key
+    os.environ["KAGGLE_API_TOKEN"] = auth.api_token
 
 
 def get_kaggle_data(competition: str, output_dir: str | Path | None = None) -> Path:
