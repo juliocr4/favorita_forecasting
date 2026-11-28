@@ -31,9 +31,9 @@ def load(
             exit()
 
         try:
-            model_class = getattr(models_modules, model)
+            model_class = getattr(models, model)
         except AttributeError:
-            log.error(f'Cannot import "{model}" from "forecasting.db.models"')
+            log.error(f'Cannot import "{model}" from "{models_modules}"')
             exit()
 
         csv_name = model.lower() + '.csv'
