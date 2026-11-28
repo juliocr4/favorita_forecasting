@@ -1,27 +1,41 @@
-[project]
+[tool.poetry]
 name = "forecasting"
 version = "0.1.0"
 description = ""
-authors = [
-    {name = "Julio C. Restrepo",email = "jc.restrepor@gmail.com"}
-]
-requires-python = ">=3.14"
-dependencies = [
-    "kagglehub (>=1.0.3,<2.0.0)",
-    "pandas (>=3.1.1,<4.0.0)",
-    "matplotlib (>=3.11.2,<4.0.0)",
-    "pydantic (>=2.14.4,<3.0.0)",
-    "pydantic-settings (>=2.16.3,<3.0.0)",
-    "kaggle (>=2.2.5,<3.0.0)",
-    "sqlalchemy (>=2.1.9,<3.0.0)"
+authors = ["Julio C. Restrepo <jc.restrepor@gmail.com>"]
+readme = "README.md"
+
+packages = [
+    { include = "forecasting", from = "src" },
 ]
 
+[tool.poetry.dependencies]
+python = ">=3.14,<3.15"
+kagglehub = ">=1.0.3,<2.0.0"
+pandas = ">=3.1.1,<4.0.0"
+matplotlib = ">=3.11.2,<4.0.0"
+pydantic = ">=2.14.4,<3.0.0"
+pydantic-settings = ">=2.16.3,<3.0.0"
+kaggle = ">=2.2.5,<3.0.0"
+sqlalchemy = ">=2.1.9,<3.0.0"
+
+[tool.poetry.group.dev]
+optional = true
+
+[tool.poetry.group.dev.dependencies]
+jupyter = ">=1.1.1,<2.0.0"
+
+[tool.poetry.scripts]
+etl = "forecasting.etl.pipeline:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q --cov=src --cov-report=term-missing"
+markers = [
+    "integration: marks tests that require a real database deselect with '-m \"not integration\"'",
+]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
-
-[dependency-groups]
-dev = [
-    "jupyter (>=1.1.1,<2.0.0)"
-]
