@@ -1,8 +1,9 @@
-import sys
 from pathlib import Path
 
 from forecasting.configuration import get_dl_paths, get_logger
-from forecasting.etl import get_kaggle_data, transform, load
+from forecasting.etl.extract import get_kaggle_data
+from forecasting.etl.load import load
+from forecasting.etl.transform import transform
 
 
 def main():
@@ -28,5 +29,5 @@ def main():
     )
 
 
-if "__name__" == "__main__":
-    sys.exit(main())
+if __name__ == "__main__":
+    main()
