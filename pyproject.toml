@@ -12,13 +12,17 @@ packages = [
 [tool.poetry.dependencies]
 python = ">=3.14,<3.15"
 kagglehub = ">=1.0.3,<2.0.0"
-pandas = ">=3.1.1,<4.0.0"
+pandas = ">=2.2,<3.0"
 matplotlib = ">=3.11.2,<4.0.0"
 pydantic = ">=2.14.4,<3.0.0"
 pydantic-settings = ">=2.16.3,<3.0.0"
 kaggle = ">=2.2.5,<3.0.0"
 sqlalchemy = ">=2.1.9,<3.0.0"
 psycopg = "^3.3.9"
+seaborn = "^0.13.2"
+plotly = "^7.2.0"
+scikit-learn = "^1.9.1"
+darts = {extras = ["notorch"], version = "^0.48.1"}
 
 [tool.poetry.group.dev]
 optional = true
