@@ -1,6 +1,6 @@
 from forecasting.db.models.base import Base
 
-from sqlalchemy import Integer, Text, Date, ForeignKey, Float
+from sqlalchemy import Integer, Text, Date, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from datetime import date
