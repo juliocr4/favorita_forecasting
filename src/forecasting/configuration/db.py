@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 
 class DBAuth(BaseSettings):
     host: str = "localhost"
@@ -12,7 +12,7 @@ class DBAuth(BaseSettings):
     password: str
 
     model_config = SettingsConfigDict(
-        env_file=(ROOT / ".env", ROOT / ".env.local"),  # later files override earlier ones
+        env_file=(ROOT / ".env", ROOT / ".env.docker"),  # later files override earlier ones
         env_prefix="DB_",
         extra="ignore",
     )
