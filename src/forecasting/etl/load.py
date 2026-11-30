@@ -1,12 +1,14 @@
-import pandas as pd
-from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import insert
-from tqdm import tqdm
 import importlib
-from typing import List
 import logging
-from forecasting.connection import DatabaseConnection
 from pathlib import Path
+import os
+from pydantic import TypeAdapter, ValidationError
+import pandas as pd
+from tqdm import tqdm
+from sqlalchemy import insert
+from typing import List
+
+from forecasting.connection import DatabaseConnection
 
 
 def load(
@@ -56,3 +58,11 @@ def load(
                 session.execute(insert(model_class), rows)
 
             session.commit()
+
+def main():
+    processed_dir = Path(os.getenv("DATALAKE_DIR", "./datalake/processed"))
+    load(processed_dir = processed_dir)
+
+
+if __name__ == "__main__":
+    main()
