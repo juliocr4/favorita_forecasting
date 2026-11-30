@@ -22,6 +22,24 @@ services:
       timeout: 5s
       retries: 10
 
+  etl:
+    build:
+      context: .
+      dockerfile: src/forecasting/etl/Dockerfile
+      args:
+        POETRY_GROUP: etl
+    env_file:
+      - .env.docker
+    environment:
+      <<: *conexion-bd
+      DATALAKE_DIR: /datalake/processed
+    volumes:
+      - ./datalake:/datalake:ro                     # solo lectura: el ETL no modifica el datalake
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   datos_bd:
   datos_mlflow:

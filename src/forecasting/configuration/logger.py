@@ -3,7 +3,7 @@ import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-LOG_DIR = Path(__file__).resolve().parents[3]/ "logs"  # adjust to your logs folder
+LOG_DIR = Path(__file__).resolve().parents[2]/ "logs"  # adjust to your logs folder
 
 _FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 
