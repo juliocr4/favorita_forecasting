@@ -1,0 +1,15 @@
+/datalake/
+
+/logs/
+
+/notebooks/
+
+/.dockerignore
+
+/.env.example
+
+/.gitignore
+
+/docker-compose.yaml
+
+__pycache__/
