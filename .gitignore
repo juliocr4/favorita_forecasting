@@ -166,3 +166,4 @@ cython_debug/
 /datalake/
 /.env
 /logs/
+/.env.docker
