@@ -3,11 +3,11 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 class DatalakeSettings(BaseSettings):
-    raw: str
-    processed: str
+    raw: str | Path
+    processed: str | Path
 
     model_config = SettingsConfigDict(
         env_file=(ROOT / ".env", ROOT / ".env.local"),  # later files override earlier ones
