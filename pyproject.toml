@@ -7,7 +7,6 @@ packages = [
     { include = "forecasting", from = "src" }
 ]
 
-
 [tool.poetry.dependencies]
 python = ">=3.14,<3.15"
 pandas = ">=2.2,<3.0"
@@ -16,17 +15,28 @@ pydantic-settings = ">=2.16.3,<3.0.0"
 sqlalchemy = ">=2.1.9,<3.0.0"
 psycopg = "^3.3.9"
 
-
 [tool.poetry.group.dev]
 optional = true
 
 [tool.poetry.group.dev.dependencies]
 jupyter = ">=1.1.1,<2.0.0"
+matplotlib = ">=3.11.2,<4.0.0"
+
+[tool.poetry.group.api]
+optional = true
+
+[tool.poetry.group.api.dependencies]
+darts = {extras = ["notorch"], version = "^0.48.1"}
+fastapi = {extras = ["standard"], version = "^0.165.0"}
+
+[tool.poetry.group.dashboard]
+optional = true
+
+[tool.poetry.group.dashboard.dependencies]
 seaborn = "^0.13.2"
 plotly = "^7.2.0"
-scikit-learn = "^1.9.1"
-darts = {extras = ["notorch"], version = "^0.48.1"}
 matplotlib = ">=3.11.2,<4.0.0"
+fg-data-profiling = "4.20.0"
 
 [tool.poetry.group.etl]
 optional = true
@@ -36,8 +46,11 @@ kaggle = ">=2.2.5,<3.0.0"
 kagglehub = ">=1.0.3,<2.0.0"
 
 [tool.poetry.scripts]
-etl = "forecasting.etl.pipeline:main"
-load = "forecasting.etl.load:main"
+get-data = "forecasting.scripts.get_data:main"
+transform-data = "forecasting.scripts.transform_data:main"
+load-data = "forecasting.scripts.load_data:main"
+etl-pipeline = "forecasting.scripts.etl_pipeline:main"
+train-models = "forecasting.scripts.train_models:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
