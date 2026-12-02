@@ -123,7 +123,7 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
+.env.local
 .venv
 env/
 venv/
@@ -164,6 +164,6 @@ cython_debug/
 
 /notebooks/
 /datalake/
-/.env
 /logs/
-/.env.docker
+.env.docker
+.env
