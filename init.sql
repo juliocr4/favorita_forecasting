@@ -1,6 +1,9 @@
 DROP SCHEMA IF EXISTS data;
 CREATE SCHEMA IF NOT EXISTS data;
 
+DROP SCHEMA IF EXISTS forecasts;
+CREATE SCHEMA IF NOT EXISTS forecasts;
+
 DROP TABLE IF EXISTS data.holidays;
 CREATE TABLE data.holidays (
     holiday_id SERIAL PRIMARY KEY,
@@ -62,3 +65,24 @@ CREATE TABLE data.test (
         REFERENCES data.stores(store_nbr)
 );
 
+DROP TABLE IF EXISTS forecasts.fsales;
+CREATE TABLE forecasts.fsales (
+    forecast_id INT PRIMARY KEY,
+    forecast_date TIMESTAMPTZ NOT NULL DEFAULT now(),
+    date DATE NOT NULL,
+    store_nbr INTEGER NOT NULL,
+    family TEXT NOT NULL,
+    onpromotion INTEGER,
+    city TEXT,
+    state TEXT,
+    type TEXT,
+    cluster INTEGER,
+    is_local BOOL,
+    is_regional BOOL,
+    is_national BOOL,
+    model_version TEXT,
+    sales FLOAT NOT NULL,
+    CONSTRAINT fk_stores
+        FOREIGN KEY (store_nbr)
+        REFERENCES data.stores(store_nbr)
+);
