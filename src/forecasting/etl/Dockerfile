@@ -19,4 +19,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq5
 
 RUN poetry install --only-root --no-interaction --no-ansi
 
-CMD ["load"]
+CMD ["load-data"]
