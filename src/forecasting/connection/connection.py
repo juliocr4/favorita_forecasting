@@ -55,8 +55,8 @@ class DatabaseConnection:
     # True
     """
 
-    def __init__(self, config: DBAuth = get_db_auth()) -> None:
-        self._config = config
+    def __init__(self, config: DBAuth = None) -> None:
+        self._config = config if config else get_db_auth()
         self._engine: Engine | None = None
         self._session_factory: sessionmaker[Session] | None = None
 
