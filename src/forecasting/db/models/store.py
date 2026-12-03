@@ -15,4 +15,4 @@ class Store(Base):
     city: Mapped[str] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text)
     type: Mapped[str] = mapped_column(Text)
-    cluester: Mapped[int] = mapped_column(Integer)
+    cluster: Mapped[int] = mapped_column(Integer)
