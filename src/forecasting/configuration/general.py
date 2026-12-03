@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[3]
 class GeneralSettings(BaseSettings):
     models_obj_path: str | Path
     sample_size: int | float
+    api_url: str
 
     model_config = SettingsConfigDict(
         env_file=(ROOT / ".env", ROOT / ".env.local"),  # later files override earlier ones
