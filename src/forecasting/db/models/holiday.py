@@ -17,5 +17,6 @@ class Holiday(Base):
     date: Mapped[date] = mapped_column(Date)
     type: Mapped[str] = mapped_column(Text)
     locale: Mapped[str] = mapped_column(Text)
+    locale_name: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     transferred: Mapped[bool] = mapped_column(Boolean)

@@ -10,6 +10,7 @@ CREATE TABLE data.holidays (
     "date" DATE,
     type TEXT,
     locale TEXT,
+    locale_name TEXT,
     description TEXT,
     transferred BOOL
 );
