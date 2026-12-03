@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Query
 from sqlalchemy import insert, inspect, select
 from pydantic import TypeAdapter, ValidationError
 from typing import List
+import numpy as np
 
 from forecasting.configuration import get_logger, get_gl_config
 from forecasting.schemas.forecast import ForecastCreate
@@ -110,7 +111,7 @@ def list_tables(schema: str):
     return ins.get_table_names(schema=schema)
 
 @app.get("/data")
-def query_table(schema: str, table: str = "holidays", limit: int = Query(100, ge=1, le=5000), from_: int = Query(0, ge=0)):
+def query_table(schema: str, table: str = "holidays", limit: int |  None = None, from_: int = 0):
     """Lee una tabla cargada por el ETL (paginada)."""
     table_model = get_model(schema_name=schema, table_name=table)
     stmt = select(table_model).offset(from_).limit(limit)
@@ -118,4 +119,8 @@ def query_table(schema: str, table: str = "holidays", limit: int = Query(100, ge
         db.connect()
         session = db.session()
         result = session.execute(stmt)
-    return result.scalars().all()
+    result = result.scalars().all()
+    if table == 'oil':
+        for _, res in enumerate(result):
+            result[_].dcoilwtico = None if np.isnan(res.dcoilwtico) else res.dcoilwtico
+    return result
