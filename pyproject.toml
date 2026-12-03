@@ -37,6 +37,7 @@ seaborn = "^0.13.2"
 plotly = "^7.2.0"
 matplotlib = ">=3.11.2,<4.0.0"
 fg-data-profiling = "4.20.0"
+streamlit = "^1.68.0"
 
 [tool.poetry.group.etl]
 optional = true
