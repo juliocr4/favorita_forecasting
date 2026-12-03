@@ -1,16 +1,23 @@
 import pandas as pd
 from darts import TimeSeries
 from pathlib import Path
+from typing import Literal
 
 from forecasting.configuration import get_dl_paths
 
 
-def build_dataframe(target_df: pd.DataFrame, oil=None, transactions=None):
+def build_dataframe(target_df: pd.DataFrame,
+                    holiday: pd.DataFrame | None = None,
+                    store: pd.DataFrame | None = None,
+                    oil: pd.DataFrame | None = None,
+                    transactions: pd.DataFrame | None = None,
+                    return_type = Literal["ts", "df"],
+                    ) -> pd.DataFrame:
 
     dl_processed = Path(get_dl_paths().processed)
 
-    holidays = pd.read_csv(dl_processed/'holiday.csv', parse_dates=['date'])
-    stores = pd.read_csv(dl_processed/'store.csv')
+    holidays = holiday if holiday is not None else pd.read_csv(dl_processed/'holiday.csv', parse_dates=['date'])
+    stores = store if store is not None else pd.read_csv(dl_processed/'store.csv')
 
     n = len(target_df)
     df = target_df.merge(stores, left_on='store_nbr', right_on='store_nbr', how='left')
@@ -62,4 +69,4 @@ def build_dataframe(target_df: pd.DataFrame, oil=None, transactions=None):
         fillna_value=0
     )
 
-    return series_list
+    return series_list if return_type == "ts" else df
