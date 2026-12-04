@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 
-from forecasting.dashboard.utils import load_forecast, list_models, HORIZON
+from forecasting.dashboard.utils import list_models, HORIZON, predict_data
 
 
 def page_predictions():
@@ -10,7 +10,7 @@ def page_predictions():
     name = c1.selectbox("Modelo", list_models(), key="p_model")
     n = c2.number_input("Días a predecir (n)", min_value=1, max_value=HORIZON, value=7, step=1)
 
-    fc = load_forecast(name)
+    fc = predict_data(name)
     first = fc["date"].min()
     out = fc[fc["date"] < first + pd.Timedelta(days=int(n))].sort_values(["date", "store_nbr", "family"])
 
