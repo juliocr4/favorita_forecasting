@@ -12,8 +12,9 @@ import darts
 from fastapi import FastAPI, HTTPException, Query
 from sqlalchemy import insert, inspect, select
 from pydantic import TypeAdapter, ValidationError
-from typing import List
+from typing import List, Tuple, Annotated
 import numpy as np
+from datetime import date
 
 from forecasting.configuration import get_logger, get_gl_config
 from forecasting.schemas.forecast import ForecastCreate
@@ -45,7 +46,7 @@ async def ciclo_de_vida(app: FastAPI):
             log.warning(f"El modelo {model_obj.model_name} se entrenó con darts %s y la API usa %s: fija la misma versión.",
                     entrenado_con, darts.__version__)
         log.info("Modelo cargado desde %s", models_obj_path)
-        yield
+    yield
     models_data.clear()
 
 
@@ -74,13 +75,14 @@ def modelo_info(model_name: str):
 @app.post("/predict/{model_name}", response_model=List[ForecastCreate])
 def predict(n: int, model_name: str):
     model = models_data.get(f"{model_name}").get("modelo")
-    pred = model.predict(n)
+    pred = model.predict(n = n)
     adapter = TypeAdapter(List[ForecastCreate])
     version = model.info.get("version", "desconocida")
     preds = []
     for ts in pred:
         df = ts_to_df_with_static(ts)
         df['model_version'] = version
+        df['model'] = model_name
         records = df.to_dict(orient="records")
         with DatabaseConnection() as db:
             db.connect()
@@ -93,6 +95,7 @@ def predict(n: int, model_name: str):
             rows = [item.model_dump() for item in validated]
             preds += validated
             session.execute(insert(Forecast), rows)
+            session.commit()
     return preds
 
 @app.get("/schemas")
@@ -111,10 +114,25 @@ def list_tables(schema: str):
     return ins.get_table_names(schema=schema)
 
 @app.get("/data")
-def query_table(schema: str, table: str = "holidays", limit: int |  None = None, from_: int = 0):
+def query_table(schema: str = "data",
+                table: str = "holidays",
+                limit: int |  None = None,
+                from_: int = 0,
+                on_date: str | None = None,
+                from_date: str | None = None,
+                to_date: str | None = None
+                ):
     """Lee una tabla cargada por el ETL (paginada)."""
     table_model = get_model(schema_name=schema, table_name=table)
+
     stmt = select(table_model).offset(from_).limit(limit)
+    if on_date is not None:
+        date_ = date.fromisoformat(on_date)
+        stmt = stmt.where(table_model.date == date_)
+    if from_date is not None and to_date is not None:
+        date_from, date_to = date.fromisoformat(from_date), date.fromisoformat(to_date)
+        stmt = stmt.where(table_model.date.between(date_from, date_to))
+
     with DatabaseConnection() as db:
         db.connect()
         session = db.session()
@@ -123,4 +141,38 @@ def query_table(schema: str, table: str = "holidays", limit: int |  None = None,
     if table == 'oil':
         for _, res in enumerate(result):
             result[_].dcoilwtico = None if np.isnan(res.dcoilwtico) else res.dcoilwtico
+    return result
+
+@app.get("/forecast")
+def query_forecasts(
+                limit: int |  None = None,
+                from_: int = 0,
+                on_date: str | None = None,
+                from_date: str | None = None,
+                to_date: str | None = None,
+                model: str | None = None,
+                model_version: str | None = None
+                ):
+    """Lee una tabla cargada por el ETL (paginada)."""
+
+    stmt = select(Forecast).offset(from_).limit(limit)
+    if on_date is not None:
+        date_ = date.fromisoformat(on_date)
+        stmt = stmt.where(Forecast.date == date_)
+
+    if from_date is not None and to_date is not None:
+        date_from, date_to = date.fromisoformat(from_date), date.fromisoformat(to_date)
+        stmt = stmt.where(Forecast.date.between(date_from, date_to))
+
+    if model:
+        stmt = stmt.where(Forecast.model == model)
+
+    if model_version:
+        stmt = stmt.where(Forecast.model_version == model_version)
+
+    with DatabaseConnection() as db:
+        db.connect()
+        session = db.session()
+        result = session.execute(stmt)
+    result = result.scalars().all()
     return result
