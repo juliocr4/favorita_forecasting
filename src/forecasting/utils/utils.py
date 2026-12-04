@@ -2,6 +2,7 @@ import pandas as pd
 from darts import TimeSeries
 from typing import Sequence
 from sqlalchemy import inspect
+import numpy as np
 
 from forecasting.db.models import *
 from forecasting.db.models.forecast import Forecast
@@ -49,3 +50,21 @@ def models_to_df(models: Sequence[Train] | Sequence[Holiday] | Sequence[Store] |
     data = [{col: getattr(model, col) for col in columns} for model in models]
 
     return pd.DataFrame(data)
+
+def backtest_to_frame(X, bt) -> pd.DataFrame:
+    """X: series originales. bt[i][w]: ventana w de la serie i (escala original).
+    Devuelve: date, store_nbr, family, window, y_true, y_pred."""
+    cols = {k: [] for k in ('date', 'store_nbr', 'family', 'window', 'y_true', 'y_pred')}
+    for ts, windows in zip(X, bt):
+        sc = ts.static_covariates.iloc[0]          # etiquetas desde la serie ORIGINAL
+        store, family = int(sc['store_nbr']), str(sc['family'])
+        for w, pred in enumerate(windows):
+            actual = ts.slice_intersect(pred)      # mismas fechas que el pronóstico
+            n = len(pred)
+            cols['date'].append(pred.time_index.values)
+            cols['store_nbr'].append(np.full(n, store, dtype='int16'))
+            cols['family'].append(np.full(n, family, dtype=object))
+            cols['window'].append(np.full(n, w, dtype='int16'))
+            cols['y_true'].append(actual.univariate_values())
+            cols['y_pred'].append(pred.univariate_values())
+    return pd.DataFrame({k: np.concatenate(v) for k, v in cols.items()})
