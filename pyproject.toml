@@ -26,6 +26,7 @@ matplotlib = ">=3.11.2,<4.0.0"
 optional = true
 
 [tool.poetry.group.api.dependencies]
+statsforecast = ">=2.1.1"
 darts = {extras = ["notorch"], version = "^0.48.1"}
 fastapi = {extras = ["standard"], version = "^0.165.0"}
 
@@ -36,8 +37,8 @@ optional = true
 seaborn = "^0.13.2"
 plotly = "^7.2.0"
 matplotlib = ">=3.11.2,<4.0.0"
-fg-data-profiling = "4.20.0"
 streamlit = "^1.68.0"
+darts = {extras = ["notorch"], version = "^0.48.1"}
 
 [tool.poetry.group.etl]
 optional = true
