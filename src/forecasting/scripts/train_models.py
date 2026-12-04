@@ -1,6 +1,7 @@
 from pathlib import Path
 import pandas as pd
 from darts.utils.model_selection import train_test_split
+from darts import TimeSeries
 
 from forecasting.configuration import get_dl_paths, get_gl_config, get_logger
 from forecasting.utils.builder import build_dataframe
@@ -22,21 +23,54 @@ def main():
     train = get_sample(train, sample_size=sample_size)
 
     log.info("Building dataframe")
-    train_series = build_dataframe(target_df=train)
+    df, train_series = build_dataframe(target_df=train, static_cols=['city', 'state', 'type', 'cluster'], return_type='both')
     log.info("Splitting time series")
     train_test_series, val_series = train_test_split(train_series, axis = 1, test_size=0.1)
     del train, train_series
 
-    log.info("Defining and building NaiveModel")
-    naive = NaiveModel()
-    #naive.build()
+    log.info("Defining Naive Model")
+    naive = Naive(artifacts_dir = artifacts_dir)
     log.info("Training NaiveModel")
     naive.train(train_test_series)
     log.info("Evaluating NaiveModel")
-    naive.evaluate(X_train=train_test_series, X_val=val_series)
+    naive.evaluate(x_train=train_test_series, x_val=val_series)
     log.info(f"Saving Naive model in {get_gl_config().models_obj_path}")
     models_path = get_gl_config().models_obj_path
-    naive.save(filepath=ROOT/models_path/f'{naive.model_name}.joblib')
+    naive.save(filepath=ROOT/models_path)
+
+    log.info("Defining LinearRegression Model")
+    future_covs_cols = ['onpromotion', 'is_local', 'is_regional', 'is_national']
+    future_covs_ts = TimeSeries.from_group_dataframe(
+        df,
+        group_cols=['store_nbr', 'family'],
+        time_col='date',
+        value_cols=future_covs_cols,
+        freq='D',
+        fill_missing_dates=True,
+        fillna_value=0,
+    )
+    lr = LinearRegression(artifacts_dir = artifacts_dir)
+    lr.train(x_train=train_test_series, future_covariates=future_covs_ts)
+    lr.evaluate(x_train=train_test_series, x_val=val_series, future_covariates=future_covs_ts)
+    lr.save(filepath=ROOT / models_path)
+
+    log.info("Defining LightGBM Model")
+    future_covs_cols = ['onpromotion', 'is_local', 'is_regional', 'is_national']
+    future_covs_ts = TimeSeries.from_group_dataframe(
+        df,
+        group_cols=['store_nbr', 'family'],
+        time_col='date',
+        value_cols=future_covs_cols,
+        freq='D',
+        fill_missing_dates=True,
+        fillna_value=0,
+    )
+    lgbm = LightGBM(artifacts_dir = artifacts_dir, horizon=16, lags=28, max_samples_per_ts=365,
+                    model_params={'n_estimators': 300, 'num_leaves': 63})
+    lgbm.train(x_train=train_test_series, future_covariates=future_covs_ts)
+    lgbm.evaluate(x_train=train_test_series, x_val=val_series, future_covariates=future_covs_ts)
+    lgbm.save(filepath=ROOT / models_path)
+
 
 
 if __name__ == "__main__":
