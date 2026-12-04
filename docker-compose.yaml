@@ -45,6 +45,8 @@ services:
     build:
       context: .
       dockerfile: src/forecasting/api/Dockerfile
+      args:
+        POETRY_GROUP: api
     env_file:
       - .env
     restart: unless-stopped
@@ -65,6 +67,23 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: src/forecasting/dashboard/Dockerfile
+      args:
+        POETRY_GROUP: dashboard
+    env_file:
+      - .env
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000                      # el frontend solo habla con la API, nunca con la BD
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   datos_bd:
