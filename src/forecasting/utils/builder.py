@@ -2,6 +2,7 @@ import pandas as pd
 from darts import TimeSeries
 from pathlib import Path
 from typing import Literal
+from typing import List, Tuple
 
 from forecasting.configuration import get_dl_paths
 
@@ -11,8 +12,9 @@ def build_dataframe(target_df: pd.DataFrame,
                     store: pd.DataFrame | None = None,
                     oil: pd.DataFrame | None = None,
                     transactions: pd.DataFrame | None = None,
-                    return_type = Literal["ts", "df"],
-                    ) -> pd.DataFrame:
+                    return_type : Literal["ts", "df", "both"] = 'ts',
+                    static_cols: List[str] | None = None,
+                    ) -> pd.DataFrame | Tuple[pd.DataFrame, List[TimeSeries]]:
 
     dl_processed = Path(get_dl_paths().processed)
 
@@ -59,14 +61,19 @@ def build_dataframe(target_df: pd.DataFrame,
 
     df['store_nbr'] = df['store_nbr'].astype(str)
 
-    series_list = TimeSeries.from_group_dataframe(
-        df,
-        group_cols=['store_nbr', 'family'],
-        time_col='date',
-        value_cols='sales',
-        freq='D',
-        fill_missing_dates=True,
-        fillna_value=0
-    )
+    if return_type in ["ts", "both"]:
 
-    return series_list if return_type == "ts" else df
+        series_list = TimeSeries.from_group_dataframe(
+            df,
+            group_cols=['store_nbr', 'family'],
+            time_col='date',
+            value_cols='sales',
+            freq='D',
+            fill_missing_dates=True,
+            fillna_value=0,
+            static_cols=static_cols,
+        )
+        return series_list if return_type == "ts" else (df, series_list)
+
+    if return_type == "df":
+        return df
