@@ -26,4 +26,5 @@ class Forecast(Base):
     is_local: Mapped[bool] = mapped_column(Boolean, nullable=True)
     is_regional: Mapped[bool] = mapped_column(Boolean, nullable=True)
     is_national: Mapped[bool] = mapped_column(Boolean, nullable=True)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
     model_version: Mapped[str] = mapped_column(Text, nullable=False)
