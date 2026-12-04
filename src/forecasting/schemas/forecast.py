@@ -20,4 +20,5 @@ class ForecastCreate(BaseModel):
     is_local: bool | None = None
     is_regional: bool | None = None
     is_national: bool | None = None
+    model: str
     model_version: str
