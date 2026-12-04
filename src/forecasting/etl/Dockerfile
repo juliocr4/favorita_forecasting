@@ -16,7 +16,6 @@ RUN poetry config virtualenvs.create false \
 COPY src/ ./src/
 
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5
-
-RUN poetry install --only-root --no-interaction --no-ansi
+RUN pip install -e .
 
 CMD ["load-data"]
