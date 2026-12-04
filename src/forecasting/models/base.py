@@ -13,23 +13,18 @@ class BaseMLModel(ABC):
         self.is_trained: bool = False
         self.info = {'model': model_name, 'params': params}
 
-    #@abstractmethod
-    #def build(self)  -> None:
-    #    """Initialize the underlying model architecture or estimator."""
-    #    pass
-
     @abstractmethod
-    def train(self, X_train: Any) -> None:
+    def train(self, X_train: Any, future_covs: Any) -> None:
         """Fit the model to the training data."""
         pass
 
     @abstractmethod
-    def predict(self, X: Any) -> Any:
+    def predict(self, X: Any, future_covs: Any) -> Any:
         """Generate predictions for new data."""
         pass
 
     @abstractmethod
-    def backtest(self, X: Any) -> List[Any]:
+    def backtest(self, X: Any, future_covs: Any) -> List[Any]:
         pass
 
     @abstractmethod
@@ -41,9 +36,11 @@ class BaseMLModel(ABC):
         """Serialize the trained model to disk."""
         if not self.is_trained:
             raise ValueError("Cannot save an untrained model.")
-        joblib.dump(self, filepath)
+        filename = Path(filepath) / f'{self.model_name}.joblib'
+        joblib.dump(self, filename)
 
     def load(self, filepath: str | Path) -> None:
         """Load a serialized model from disk."""
-        self.model = joblib.load(filepath)
+        filename = Path(filepath) / f'{self.model_name}.joblib'
+        self.model = joblib.load(filename)
         self.is_trained = True
