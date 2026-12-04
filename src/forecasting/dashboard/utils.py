@@ -1,7 +1,8 @@
 import streamlit as st
 import requests
 import pandas as pd
-import numpy as np
+from typing import List
+from datetime import date
 
 from forecasting.configuration import get_gl_config
 from forecasting.utils.builder import build_dataframe
@@ -50,42 +51,15 @@ def load_model_card(model_name: str) -> dict:
 
 
 @st.cache_data(show_spinner="Cargando backtesting...")
-def load_backtest(name: str) -> pd.DataFrame:
-    """Columnas: date, store_nbr, family, y_true, y_pred (escala original)."""
-    #path = MODELS_DIR / name / "backtest.parquet"
-    #if path.exists():
-    #    out = pd.read_parquet(path)
-    #    out["date"] = pd.to_datetime(out["date"])
-    #    return out
-    # Demo: naive estacional (k=7) sobre los ultimos HORIZON dias
-    df = load_df()
-    last = df["date"].max()
-    val = df[df["date"] > last - pd.Timedelta(days=HORIZON)].copy()
-    ref = df[df["date"] > last - pd.Timedelta(days=HORIZON + 7)].copy()
-    ref["dow"] = ref["date"].dt.dayofweek
-    base = (ref[ref["date"] <= last - pd.Timedelta(days=HORIZON)]
-            .groupby(["store_nbr", "family", "dow"])["sales"].last().rename("y_pred").reset_index())
-    val["dow"] = val["date"].dt.dayofweek
-    val = val.merge(base, on=["store_nbr", "family", "dow"], how="left")
-    return val.rename(columns={"sales": "y_true"})[
-        ["date", "store_nbr", "family", "y_true", "y_pred"]].fillna(0)
+def load_data(dates: List[date] | pd.Series) -> pd.DataFrame | None:
+    dates = dates if isinstance(dates, pd.Series) else pd.Series(dates)
+    date_from, date_to = dates.min(), dates.max()
+    print(date_from, date_to)
+    df = pd.DataFrame(request(ruta='/data', schema='data', table='train', from_=0, from_date = date_from, to_date = date_to))
+    print(df.date.min(), df.date.max())
+    return df
 
-
-@st.cache_data(show_spinner="Cargando predicciones...")
-def load_forecast(name: str) -> pd.DataFrame:
-    """Predicciones futuras. Columnas: date, store_nbr, family, y_pred."""
-    #path = MODELS_DIR / name / "forecast.parquet"
-    #if path.exists():
-    #    out = pd.read_parquet(path)
-    #    out["date"] = pd.to_datetime(out["date"])
-    #    return out
-    # Demo: repetir la ultima semana hacia adelante
-    df = load_df()
-    last = df["date"].max()
-    week = df[df["date"] > last - pd.Timedelta(days=7)].copy()
-    frames = []
-    for d in range(1, HORIZON + 1):
-        fut = last + pd.Timedelta(days=d)
-        src = week[week["date"].dt.dayofweek == fut.dayofweek][["store_nbr", "family", "sales"]]
-        frames.append(src.assign(date=fut).rename(columns={"sales": "y_pred"}))
-    return pd.concat(frames, ignore_index=True)[["date", "store_nbr", "family", "y_pred"]]
+@st.cache_data(show_spinner="Cargando backtesting...")
+def predict_data(n: int = 7, model: str = "Naive") -> pd.DataFrame | None:
+    df = pd.DataFrame(request(ruta='/forecast', model = model ))
+    return df
