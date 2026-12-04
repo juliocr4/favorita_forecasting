@@ -68,7 +68,7 @@ CREATE TABLE data.test (
 
 DROP TABLE IF EXISTS forecasts.fsales;
 CREATE TABLE forecasts.fsales (
-    forecast_id INT PRIMARY KEY,
+    forecast_id SERIAL PRIMARY KEY,
     forecast_date TIMESTAMPTZ NOT NULL DEFAULT now(),
     date DATE NOT NULL,
     store_nbr INTEGER NOT NULL,
@@ -81,6 +81,7 @@ CREATE TABLE forecasts.fsales (
     is_local BOOL,
     is_regional BOOL,
     is_national BOOL,
+    model TEXT,
     model_version TEXT,
     sales FLOAT NOT NULL,
     CONSTRAINT fk_stores
