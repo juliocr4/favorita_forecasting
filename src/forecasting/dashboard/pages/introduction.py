@@ -1,5 +1,4 @@
 import streamlit as st
-from wcwidth import width
 
 from forecasting.dashboard.utils import load_df
 
