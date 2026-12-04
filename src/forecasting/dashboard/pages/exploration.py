@@ -9,9 +9,14 @@ def page_data():
     df = load_df()
 
     c1, c2, c3 = st.columns([1, 1, 1])
-    stores = ["Todas"] + sorted(df["store_nbr"].unique().tolist())
-    families = ["Todas"] + sorted(df["family"].unique().tolist())
+    pairs = df[['store_nbr', 'family']].drop_duplicates()
+
+    stores = ["Todas"] + sorted(pairs["store_nbr"].unique().tolist())
     store = c1.selectbox("Tienda", stores)
+
+    families = ["Todas"] + sorted(pairs["family"].unique().tolist())
+    families = families if store == "Todas" else pairs[pairs.store_nbr == store].family.tolist()
+
     family = c2.selectbox("Familia", families)
     freq = c3.radio("Agregación", ["Diaria", "Semanal", "Mensual"], horizontal=True)
 
