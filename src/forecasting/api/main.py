@@ -14,7 +14,8 @@ from sqlalchemy import insert, inspect, select
 from pydantic import TypeAdapter, ValidationError
 from typing import List, Tuple, Annotated
 import numpy as np
-from datetime import date
+from datetime import datetime, timezone,date
+from zoneinfo import ZoneInfo
 
 from forecasting.configuration import get_logger, get_gl_config
 from forecasting.schemas.forecast import ForecastCreate
@@ -36,7 +37,7 @@ async def ciclo_de_vida(app: FastAPI):
         model_dict: dict = {}
 
         model_path = Path(models_obj_path)/model_name
-        model_obj = joblib.load(model_path)
+        model_obj = joblib.load(model_path.with_suffix(".joblib"))
         model_dict["modelo"] = model_obj
         model_dict["ficha"] = model_obj.info
         models_data.update({f"{model_obj.model_name}": model_dict})
@@ -63,7 +64,7 @@ def health():
 
 @app.get("/list_models")
 def list_models():
-    models_ls = os.listdir(models_obj_path)
+    models_ls = [ f for f in os.listdir(models_obj_path) if os.path.isfile(os.path.join(models_obj_path, f))]
     return [Path(model_obj).with_suffix("") for model_obj in models_ls]
 
 @app.get("/info/{model_name}")
@@ -81,6 +82,7 @@ def predict(n: int, model_name: str):
     preds = []
     for ts in pred:
         df = ts_to_df_with_static(ts)
+        df['forecast_date'] = datetime.now(ZoneInfo("America/Bogota"))
         df['model_version'] = version
         df['model'] = model_name
         records = df.to_dict(orient="records")
