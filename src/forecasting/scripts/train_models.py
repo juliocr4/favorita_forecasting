@@ -7,6 +7,9 @@ from forecasting.configuration import get_dl_paths, get_gl_config, get_logger
 from forecasting.utils.builder import build_dataframe
 from forecasting.models import *
 from forecasting.utils.sampler import get_sample
+from forecasting.models.utils import tuning_lightgbm
+from forecasting.connection import DatabaseConnection
+from optuna import load_study
 
 log = get_logger(name="models_training")
 ROOT = Path(__file__).resolve().parents[3]
@@ -28,17 +31,18 @@ def main():
     train_test_series, val_series = train_test_split(train_series, axis = 1, test_size=0.1)
     del train, train_series
 
-    log.info("Defining Naive Model")
-    naive = Naive(artifacts_dir = artifacts_dir)
+    models_path = get_gl_config().models_obj_path
+
+    log.info("Training Naive Model")
+    naive = Naive()
     log.info("Training NaiveModel")
     naive.train(train_test_series)
     log.info("Evaluating NaiveModel")
     naive.evaluate(x_train=train_test_series, x_val=val_series)
     log.info(f"Saving Naive model in {get_gl_config().models_obj_path}")
-    models_path = get_gl_config().models_obj_path
     naive.save(filepath=ROOT/models_path)
 
-    log.info("Defining LinearRegression Model")
+    log.info("Training LinearRegression Model")
     future_covs_cols = ['onpromotion', 'is_local', 'is_regional', 'is_national']
     future_covs_ts = TimeSeries.from_group_dataframe(
         df,
@@ -49,12 +53,12 @@ def main():
         fill_missing_dates=True,
         fillna_value=0,
     )
-    lr = LinearRegression(artifacts_dir = artifacts_dir)
+    lr = LinearRegression()
     lr.train(x_train=train_test_series, future_covariates=future_covs_ts)
     lr.evaluate(x_train=train_test_series, x_val=val_series, future_covariates=future_covs_ts)
     lr.save(filepath=ROOT / models_path)
 
-    log.info("Defining LightGBM Model")
+    log.info("Training LightGBM Model")
     future_covs_cols = ['onpromotion', 'is_local', 'is_regional', 'is_national']
     future_covs_ts = TimeSeries.from_group_dataframe(
         df,
@@ -65,11 +69,22 @@ def main():
         fill_missing_dates=True,
         fillna_value=0,
     )
-    lgbm = LightGBM(artifacts_dir = artifacts_dir, horizon=16, lags=28, max_samples_per_ts=365,
-                    model_params={'n_estimators': 300, 'num_leaves': 63})
-    lgbm.train(x_train=train_test_series, future_covariates=future_covs_ts)
-    lgbm.evaluate(x_train=train_test_series, x_val=val_series, future_covariates=future_covs_ts)
-    lgbm.save(filepath=ROOT / models_path)
+
+    with DatabaseConnection() as db:
+        study = tuning_lightgbm.run_study(
+            X_train=train_test_series,
+            future_covs=future_covs_ts,
+            storage=db.url,
+            horizon=16)
+
+        #study = load_study(study_name='lgbm_favorita', storage=db.url)
+        best_model = tuning_lightgbm.refit_best(study=study,
+                                                X_train=train_test_series,
+                                                future_covs=future_covs_ts,
+                                                X_val=val_series,
+                                                horizon=16)
+        best_model.save(filepath=ROOT / models_path)
+
 
 
 
