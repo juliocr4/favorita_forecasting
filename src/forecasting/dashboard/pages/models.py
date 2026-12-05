@@ -3,7 +3,7 @@ import plotly.graph_objects as go
 import numpy as np
 import pandas as pd
 
-from forecasting.dashboard.utils import list_models, load_model_card, load_data, predict_data
+from forecasting.dashboard.utils import list_models, load_model_card, load_data, get_forecasted_data
 
 def page_models():
     st.title("🤖 Modelos")
@@ -17,7 +17,7 @@ def page_models():
 
     with right:
         st.subheader("Predicciones vs reales")
-        predicts = predict_data(model=name)
+        predicts = get_forecasted_data(model=name)
         actuals = load_data(predicts.date)
 
         c1, c2 = st.columns(2)

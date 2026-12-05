@@ -17,6 +17,12 @@ def request(ruta: str, **params):
     r.raise_for_status()
     return r.json()
 
+@st.cache_data(ttl=60)
+def request_post(ruta: str, **params):
+    r = requests.post(f"{API_URL}{ruta}", params=params, timeout=10)
+    r.raise_for_status()
+    return r.json()
+
 
 @st.cache_data(show_spinner="Cargando datos...")
 def load_df() -> pd.DataFrame:
@@ -54,12 +60,16 @@ def load_model_card(model_name: str) -> dict:
 def load_data(dates: List[date] | pd.Series) -> pd.DataFrame | None:
     dates = dates if isinstance(dates, pd.Series) else pd.Series(dates)
     date_from, date_to = dates.min(), dates.max()
-    print(date_from, date_to)
     df = pd.DataFrame(request(ruta='/data', schema='data', table='train', from_=0, from_date = date_from, to_date = date_to))
-    print(df.date.min(), df.date.max())
     return df
 
 @st.cache_data(show_spinner="Cargando backtesting...")
-def predict_data(n: int = 7, model: str = "Naive") -> pd.DataFrame | None:
+def get_forecasted_data(model: str = "Naive") -> pd.DataFrame | None:
     df = pd.DataFrame(request(ruta='/forecast', model = model ))
+    return df
+
+@st.cache_data(show_spinner="Cargando backtesting...")
+def forecast_data(n: int = 7, model: str = "Naive") -> pd.DataFrame | None:
+    df = pd.DataFrame(request_post(ruta=f'/predict/{model}', n=n))
+    df["date"] = pd.to_datetime(df["date"])
     return df
