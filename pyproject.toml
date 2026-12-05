@@ -14,6 +14,8 @@ pydantic = ">=2.14.4,<3.0.0"
 pydantic-settings = ">=2.16.3,<3.0.0"
 sqlalchemy = ">=2.1.9,<3.0.0"
 psycopg = "^3.3.9"
+optuna = "^5.1.0"
+
 
 [tool.poetry.group.dev]
 optional = true
@@ -21,6 +23,7 @@ optional = true
 [tool.poetry.group.dev.dependencies]
 jupyter = ">=1.1.1,<2.0.0"
 matplotlib = ">=3.11.2,<4.0.0"
+mlflow = "^3.18.0"
 
 [tool.poetry.group.api]
 optional = true
@@ -29,6 +32,8 @@ optional = true
 statsforecast = ">=2.1.1"
 darts = {extras = ["notorch"], version = "^0.48.1"}
 fastapi = {extras = ["standard"], version = "^0.165.0"}
+optuna = "^5.1.0"
+mlflow = "^3.18.0"
 
 [tool.poetry.group.dashboard]
 optional = true
