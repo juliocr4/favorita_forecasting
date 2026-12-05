@@ -12,7 +12,6 @@ from pathlib import Path
 
 class Naive(BaseMLModel):
     def __init__(self,
-                 artifacts_dir: str | Path,
                  k: int = 7,
                  n_models: int = 1,
                  horizon: int = 7,
@@ -21,7 +20,6 @@ class Naive(BaseMLModel):
         if n_models <= 0:
             raise ValueError("The number of models must be > 0")
 
-        self.artifacts_dir = Path(artifacts_dir)
         self.k = k
         self.horizon = horizon
         self.info['params'] = {'k': k, 'horizon': horizon, 'n_models': n_models}
