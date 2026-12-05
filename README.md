@@ -47,8 +47,9 @@ Detalles de las columnas:
 La métrica es el **RMSLE** (*Root Mean Squared Logarithmic Error*), la misma de la competencia:
 
 
-$$RMSLE = \sqrt{\frac{1}{N}\sum_{i=1}^{N} ( ln(1 + \hat{y}_i) − ln(1 + y_i) )^2}$$
-
+```math
+RMSLE = \sqrt{\frac{1}{N}\sum_{i=1}^{N} ( ln(1 + \hat{y}_i) − ln(1 + y_i) )^2}$$
+```
 
 donde $\hat{y}_i$ es la venta pronosticada, $y_i$ la real y $N$ el número total de puntos serie-día. Por qué se usa:
 
