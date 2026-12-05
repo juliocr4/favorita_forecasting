@@ -33,7 +33,6 @@ def _expm1(x):
 
 class LinearRegression(BaseMLModel):
     def __init__(self,
-                 artifacts_dir: str | Path,
                  horizon: int = 16,
                  lags: int = 28,
                  past_future_lags: int = 7,
@@ -45,7 +44,6 @@ class LinearRegression(BaseMLModel):
                  train_length: int | None = None):
         super().__init__(model_name="LinearRegression")
 
-        self.artifacts_dir = Path(artifacts_dir)
         self.horizon = horizon
         self.lags = lags
         self.past_future_lags = past_future_lags            # lags pasados de las covariables de futuro
@@ -86,16 +84,15 @@ class LinearRegression(BaseMLModel):
         if self.static_tf is None:
             self.static_tf = StaticCovariatesTransformer(cols_cat=CAT_COLS, cols_num=NUM_COLS)
             self.static_tf.fit(x)
-            self.target_tf = InvertibleMapper(_log1p, _expm1)
+            #self.target_tf = InvertibleMapper(_log1p, _expm1)
 
     def _transform(self, x: List[TimeSeries]) -> List[TimeSeries]:
         self._ensure_transforms(x)
-        return self.target_tf.transform(self.static_tf.transform(x))
+        return self.static_tf.transform(x)
 
     def _to_original(self, predictions_tf: TimeSeries | Sequence[TimeSeries], ref: TimeSeries | List[TimeSeries]):
-        predictions = self.target_tf.inverse_transform(predictions_tf)
-        refs = ref if isinstance(ref, list) else [ref] * len(predictions)
-        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions, refs)]
+        refs = ref if isinstance(ref, list) else [ref] * len(predictions_tf)
+        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions_tf, refs)]
 
     def _check_trained(self) -> None:
         if self.model is None:
