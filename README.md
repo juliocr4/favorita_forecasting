@@ -1,6 +1,6 @@
 # Pronóstico de ventas de Favorita: sistema de punta a punta
 
-Sistema contenerizado que pronostica las ventas diarias de la cadena de supermercados **Corporación Favorita** (Ecuador). Incluye un ETL, una base de datos PostgreSQL, una API (FastAPI) que aloja los modelos y un tablero (Streamlit) para explorar los datos, revisar el desempeño de los modelos y generar predicciones.
+Sistema contenerizado que pronosti ca las ventas diarias de la cadena de supermercados **Corporación Favorita** (Ecuador). Incluye un ETL, una base de datos PostgreSQL, una API (FastAPI) que aloja los modelos y un tablero (Streamlit) para explorar los datos, revisar el desempeño de los modelos y generar predicciones.
 
 ## Descripción del problema
 
@@ -168,6 +168,27 @@ En un navegador abre http://localhost:8501/. Navega por la app con el panel izqu
 docker compose down        # detiene los servicios
 docker compose down -v     # además elimina los volúmenes (incluida la base de datos)
 ```
+
+## Capturas
+### Optimización de hiperparámetros con mlflow
+
+![Captura de pantalla_20261205_133453.png](capturas/Captura%20de%20pantalla_20261205_133453.png)
+
+### Endpoints de la API
+![Captura de pantalla_20261205_135752.png](capturas/Captura%20de%20pantalla_20261205_135752.png)
+
+### Tablero I: Introducción
+![Captura de pantalla_20261205_135856.png](capturas/Captura%20de%20pantalla_20261205_135856.png)
+
+### Tablero II: Visualización de datos
+![Captura de pantalla_20261205_135922.png](capturas/Captura%20de%20pantalla_20261205_135922.png)
+
+### Tablero III: Modelos
+![Captura de pantalla_20261205_184941.png](capturas/Captura%20de%20pantalla_20261205_184941.png)
+
+### Tablero IV: Predicciones
+
+![Captura de pantalla_20261205_185020.png](capturas/Captura%20de%20pantalla_20261205_185020.png)
 
 ## Referencias
 
