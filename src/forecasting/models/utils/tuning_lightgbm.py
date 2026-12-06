@@ -1,16 +1,3 @@
-"""Optimizacion de hiperparametros de LightGBM con Optuna.
-
-Reglas para no inflar los resultados:
-  * Se optimiza SOLO sobre X_train (el 90 %). X_val no se toca hasta el reajuste final.
-  * Cada trial usa un backtesting barato: pocas ventanas, reentrenos espaciados y,
-    opcionalmente, una muestra de series.
-  * El score de Optuna es optimista (se eligio el mejor de N intentos). El numero que
-    se reporta en el articulo es el del hold-out (eval_), no el del estudio.
-
-Uso:
-    study = run_study(train_test_series, future_covs_ts, horizon=16, n_trials=40)
-    model = refit_best(study, train_test_series, val_series, future_covs_ts, horizon=16)
-"""
 import json
 from pathlib import Path
 
@@ -19,7 +6,7 @@ import optuna
 from optuna.samplers import TPESampler
 import mlflow
 
-from forecasting.metrics import PooledRmsle
+from forecasting.metrics import PooledRmsle, PooledRmse
 from forecasting.models import LightGBM, LinearRegression
 
 
@@ -48,17 +35,18 @@ def suggest_params(trial: optuna.Trial) -> dict:
 
 
 def to_model_kwargs(params: dict) -> dict:
-    """Convierte los parametros del estudio en argumentos del constructor de LightGBM."""
     p = dict(params)
     lags = p.pop('lags')
     past_future_lags = p.pop('past_future_lags')
     p['num_leaves'] = min(p['num_leaves'], 2 ** p['max_depth'])   # hojas > 2^profundidad no aportan
     p['subsample_freq'] = 1                                       # sin esto 'subsample' se ignora
-    return dict(lags=lags, past_future_lags=past_future_lags, model_params=p)
+    return dict(lags=lags,
+                past_future_lags=past_future_lags,
+                model_params=p)
 
 
 def _subsample(X, F, frac: float, seed: int):
-    """Misma muestra de series en todos los trials (X y F deben estar alineadas)."""
+    F = F or [None for ts in X]
     if frac >= 1:
         return X, F
     rng = np.random.default_rng(seed)
@@ -66,7 +54,7 @@ def _subsample(X, F, frac: float, seed: int):
     return [X[i] for i in idx], [F[i] for i in idx]
 
 
-def make_objective(X_train, future_covs, horizon: int, metric=None, series_frac: float = 0.25,
+def make_objective(X_train, future_covs, horizon: int, metric=None, series_frac: float = 0.1,
                    backtest_start: float = 0.9, retrain_every: int = 3,
                    max_samples_per_ts: int | None = 365, seed: int = 42):
     Xs, Fs = _subsample(X_train, future_covs, series_frac, seed)
@@ -97,7 +85,6 @@ def make_objective(X_train, future_covs, horizon: int, metric=None, series_frac:
 def run_study(X_train, future_covs, horizon: int, n_trials: int = 40, timeout: int | None = None,
               study_name: str = 'lgbm_favorita', storage: str = 'sqlite:///optuna_lgbm.db',
               seed: int = 42, **objective_kwargs) -> optuna.Study:
-    """Estudio persistente en SQLite: si se interrumpe, volver a llamar lo reanuda."""
     with mlflow.start_run(run_name="lightgbm_study") as run:
         mlflow.log_param("n_trials", n_trials)
 
@@ -118,7 +105,6 @@ def run_study(X_train, future_covs, horizon: int, n_trials: int = 40, timeout: i
 
 def refit_best(study: optuna.Study, X_train, X_val, future_covs, horizon: int,
                out_dir: str | Path = './models', **model_extra) -> LightGBM:
-    """Reajusta con los mejores parametros sobre todo X_train y evalua (test_ y eval_)."""
     out_dir = Path(out_dir)/'LightGBM/'
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / 'best_params.json').write_text(
@@ -128,8 +114,3 @@ def refit_best(study: optuna.Study, X_train, X_val, future_covs, horizon: int,
     model.train(X_train, future_covs)
     model.evaluate(X_train, X_val, future_covariates=future_covs)
     return model
-
-
-# Diagnostico del estudio (opcional):
-#   optuna.visualization.plot_optimization_history(study).show()
-#   optuna.visualization.plot_param_importances(study).show()

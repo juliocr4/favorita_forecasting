@@ -8,7 +8,6 @@ Todas las salidas (predict / backtest / métricas) están en la escala ORIGINAL.
 """
 from datetime import datetime
 from typing import Dict, List, Sequence
-from pathlib import Path
 import darts
 import numpy as np
 from darts import TimeSeries
@@ -17,7 +16,6 @@ from darts.models import LinearRegressionModel
 
 from forecasting.metrics import BaseMetric, PooledRmsle
 from forecasting.models import BaseMLModel
-from forecasting.utils.utils import backtest_to_frame
 
 CAT_COLS = ['store_nbr', 'family', 'city', 'state', 'type']
 NUM_COLS = ['cluster']
@@ -53,6 +51,8 @@ class LinearRegression(BaseMLModel):
         self.backtest_stride = backtest_stride or horizon   # None => ventanas contiguas
         self.retrain_every = retrain_every                  # 1 => reentrena en cada ventana
         self.train_length = train_length                    # None => ventana expansiva
+        self.x_ref: List[TimeSeries] | None = None
+        self.fut_ref: List[TimeSeries] | None = None
 
         self.model: LinearRegressionModel | None = None
         self.static_tf: StaticCovariatesTransformer | None = None
@@ -64,9 +64,6 @@ class LinearRegression(BaseMLModel):
                           'target_column': 'sales', 'target_transform': 'log1p',
                           'static_covariates': CAT_COLS + NUM_COLS})
 
-    # ------------------------------------------------------------------
-    # Construcción y transformaciones
-    # ------------------------------------------------------------------
     def _build_model(self) -> LinearRegressionModel:
         return LinearRegressionModel(
             lags=self.lags,
@@ -84,23 +81,23 @@ class LinearRegression(BaseMLModel):
         if self.static_tf is None:
             self.static_tf = StaticCovariatesTransformer(cols_cat=CAT_COLS, cols_num=NUM_COLS)
             self.static_tf.fit(x)
-            #self.target_tf = InvertibleMapper(_log1p, _expm1)
+            self.target_tf = InvertibleMapper(_log1p, _expm1)
 
     def _transform(self, x: List[TimeSeries]) -> List[TimeSeries]:
         self._ensure_transforms(x)
-        return self.static_tf.transform(x)
+        return self.target_tf.transform(self.static_tf.transform(x))
 
     def _to_original(self, predictions_tf: TimeSeries | Sequence[TimeSeries], ref: TimeSeries | List[TimeSeries]):
-        refs = ref if isinstance(ref, list) else [ref] * len(predictions_tf)
-        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions_tf, refs)]
+        predictions = self.target_tf.inverse_transform(predictions_tf)
+        refs = ref if isinstance(ref, list) else [ref] * len(predictions)
+        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions, refs)]
 
     def _check_trained(self) -> None:
         if self.model is None:
             raise RuntimeError("You must call 'train()' first.")
 
-    def train(self, x_train: List[TimeSeries], future_covariates: List[TimeSeries]) -> None:
+    def train(self, x_train: List[TimeSeries], future_covariates: List[TimeSeries] | None) -> None:
 
-        self.static_tf = None
         self.x_ref, self.fut_ref = x_train, future_covariates
         xt = self._transform(x_train)
         self.model = self._build_model()
@@ -109,7 +106,8 @@ class LinearRegression(BaseMLModel):
         self.info.update({'last_training': datetime.now(),
                           'n_series': len(x_train),
                           'n_timesteps_train': len(x_train[0]),
-                          'future_covariates': future_covariates[0].components.tolist()})
+                          'future_covariates': future_covariates[0].components.tolist()
+        })
 
     def predict(self, x: List[TimeSeries] | None  = None, future_covariates: List[TimeSeries] | None = None,
                 n: int | None = None) -> List[TimeSeries]:
@@ -120,7 +118,7 @@ class LinearRegression(BaseMLModel):
                                      future_covariates=future_covariates)
         return self._to_original(predictions_tf, x)
 
-    def backtest(self, x: List[TimeSeries], future_covariates: List[TimeSeries]) -> List[List[TimeSeries]]:
+    def backtest(self, x: List[TimeSeries], future_covariates: List[TimeSeries] | None) -> List[List[TimeSeries]]:
         xt = self._transform(x)
         windows_t = self._build_model().historical_forecasts(
             series=xt,
@@ -159,9 +157,7 @@ class LinearRegression(BaseMLModel):
 
     def evaluate(self, x_train: List[TimeSeries], x_val: List[TimeSeries] | None = None,
                  metric: BaseMetric | None = None, *,
-                 future_covariates: List[TimeSeries]) -> Dict[str, float]:
-        """test_<metric>: backtesting sobre X_train (ventana expansiva).
-        eval_<metric>:   hold-out X_val, con el modelo entrenado con todo X_train (opcional)."""
+                 future_covariates: List[TimeSeries] | None) -> Dict[str, float]:
         metric = metric or PooledRmsle()
         name = metric.metric_name                      # el objeto metric no se modifica
         store = self.info.setdefault('metrics', {})

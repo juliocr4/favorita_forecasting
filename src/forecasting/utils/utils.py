@@ -23,10 +23,7 @@ MODELS = {
 }
 
 def ts_to_df_with_static(ts: TimeSeries):
-  # Export time index and values, resetting index so 'date' is a column
   df = ts.to_dataframe().reset_index()
-
-  # Attach static covariates if they exist
   if ts.static_covariates is not None:
     for col in ts.static_covariates.columns:
       df[col] = ts.static_covariates[col].iloc[0]
@@ -43,17 +40,13 @@ def models_to_df(models: Sequence[Train] | Sequence[Holiday] | Sequence[Store] |
     if not models:
         return pd.DataFrame()
 
-        # Get column names from the first model's mapper
     columns = [col.key for col in inspect(models[0]).mapper.column_attrs]
 
-    # Extract values for each model
     data = [{col: getattr(model, col) for col in columns} for model in models]
 
     return pd.DataFrame(data)
 
 def backtest_to_frame(X, bt) -> pd.DataFrame:
-    """X: series originales. bt[i][w]: ventana w de la serie i (escala original).
-    Devuelve: date, store_nbr, family, window, y_true, y_pred."""
     cols = {k: [] for k in ('date', 'store_nbr', 'family', 'window', 'y_true', 'y_pred')}
     for ts, windows in zip(X, bt):
         sc = ts.static_covariates.iloc[0]          # etiquetas desde la serie ORIGINAL

@@ -78,7 +78,7 @@ El modelo LightGBM se ajustó usando optuna para el ajuste de sus hiperparámetr
 |---------------|-------------------|----------------|
 | Naive (K = 7) | 0.87              | 1.17           |
 | LinearRegression | 0.63              | 0.73           |
-| LightGBM      | 0.64               | 0.74           |
+| LightGBM      | 0.74              | 0.53           |
 
 
 ## Arquitectura

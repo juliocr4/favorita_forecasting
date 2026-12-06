@@ -1,6 +1,6 @@
 """Streamlit app: Favorita sales forecasting.
 
-Ejecutar con:  streamlit run app.py
+Ejecutar con: streamlit run app.py
 Requiere streamlit >= 1.36 (st.navigation / st.Page), plotly, pandas.
 
 Las funciones de la seccion "ACCESO A DATOS Y MODELOS" son los unicos puntos

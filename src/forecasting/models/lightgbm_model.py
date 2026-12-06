@@ -1,23 +1,13 @@
-"""Modelo global LightGBM (darts) para el pronostico de ventas de Favorita.
-
-Flujo:
-    train:    X (original) -> static_tf -> log1p -> fit
-    predict:  X (original) -> static_tf -> log1p -> predict -> expm1 -> clip(0)
-    backtest: igual que predict, con historical_forecasts (ventana expansiva)
-Todas las salidas (predict / backtest / métricas) están en la escala ORIGINAL.
-"""
 from datetime import datetime
 from typing import Dict, List, Sequence
-from pathlib import Path
 import darts
 import numpy as np
 from darts import TimeSeries
 from darts.dataprocessing.transformers import InvertibleMapper, StaticCovariatesTransformer
 from darts.models import LightGBMModel
 
-from forecasting.metrics import BaseMetric, PooledRmsle, PooledRmse
+from forecasting.metrics import BaseMetric, PooledRmsle
 from forecasting.models import BaseMLModel
-from forecasting.utils.utils import backtest_to_frame
 import mlflow
 
 CAT_COLS = ['store_nbr', 'family', 'city', 'state', 'type']
@@ -54,7 +44,9 @@ class LightGBM(BaseMLModel,mlflow.pyfunc.PythonModel):
         self.backtest_start = backtest_start                # float => proporción de la serie
         self.backtest_stride = backtest_stride or horizon   # None => ventanas contiguas
         self.retrain_every = retrain_every                  # 1 => reentrena en cada ventana
-        self.train_length = train_length                    # None => ventana expansiva
+        self.train_length = train_length
+        self.x_ref: List[TimeSeries] | None = None
+        self.fut_ref: List[TimeSeries] | None = None
 
         self.model: LightGBMModel | None = None
         self.static_tf: StaticCovariatesTransformer | None = None
@@ -66,9 +58,6 @@ class LightGBM(BaseMLModel,mlflow.pyfunc.PythonModel):
                           'target_column': 'sales', 'target_transform': 'log1p',
                           'static_covariates': CAT_COLS + NUM_COLS})
 
-    # ------------------------------------------------------------------
-    # Construcción y transformaciones
-    # ------------------------------------------------------------------
     def _build_model(self) -> LightGBMModel:
         return LightGBMModel(
             lags=self.lags,
@@ -85,50 +74,39 @@ class LightGBM(BaseMLModel,mlflow.pyfunc.PythonModel):
         return {} if self.max_samples_per_ts is None else {'max_samples_per_ts': self.max_samples_per_ts}
 
     def _ensure_transforms(self, x: List[TimeSeries]) -> None:
-        """Ajusta las transformaciones si aún no existen (solo codifican categorías y
-        aplican log1p: no dependen del tiempo, asi que no hay fuga entre ventanas)."""
         if self.static_tf is None:
             self.static_tf = StaticCovariatesTransformer(cols_cat=CAT_COLS, cols_num=NUM_COLS)
             self.static_tf.fit(x)
-            #self.target_tf = InvertibleMapper(_log1p, _expm1)
+            self.target_tf = InvertibleMapper(_log1p, _expm1)
 
     def _transform(self, x: List[TimeSeries]) -> List[TimeSeries]:
         self._ensure_transforms(x)
-        #return self.target_tf.transform(self.static_tf.transform(x))
-        return self.static_tf.transform(x)
+        return self.target_tf.transform(self.static_tf.transform(x))
 
     def _to_original(self, predictions_tf: TimeSeries | Sequence[TimeSeries], ref: TimeSeries | List[TimeSeries]):
-        """Invierte log1p y recorta a 0. Se restauran las covariables estáticas originales
-        (tienda, familia...) para poder agrupar los resultados después."""
-        #predictions = self.target_tf.inverse_transform(predictions_tf)
-        refs = ref if isinstance(ref, list) else [ref] * len(predictions_tf)
-        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions_tf, refs)]
+        predictions = self.target_tf.inverse_transform(predictions_tf)
+        refs = ref if isinstance(ref, list) else [ref] * len(predictions)
+        return [p.with_static_covariates(r.static_covariates) for p, r in zip(predictions, refs)]
 
     def _check_trained(self) -> None:
         if self.model is None:
             raise RuntimeError("You must call 'train()' first.")
 
-    # ------------------------------------------------------------------
-    # Ciclo de vida
-    # ------------------------------------------------------------------
     def train(self, x_train: List[TimeSeries], future_covariates: List[TimeSeries]) -> None:
-        """`future_covariates` debe cubrir todo el rango de X_train (y el horizonte si luego vas
-        a predecir). No se transforman: darts solo usa las covariables estáticas de la serie objetivo."""
-        self.static_tf = None                       # reajusta con estos datos
         self.x_ref, self.fut_ref = x_train, future_covariates
         xt = self._transform(x_train)
         self.model = self._build_model()
-        self.model.fit(series=xt, future_covariates=future_covariates, **self._fit_kwargs())
+        self.model.fit(series=xt,
+                       future_covariates=future_covariates, **self._fit_kwargs())
         self.is_trained = True
         self.info.update({'last_training': datetime.now(),
                           'n_series': len(x_train),
                           'n_timesteps_train': len(x_train[0]),
-                          'future_covariates': future_covariates[0].components.tolist()})
+                          'future_covariates': future_covariates[0].components.tolist()
+        })
 
     def predict(self, x: List[TimeSeries] | None = None, future_covariates: List[TimeSeries] | None = None,
                 n: int | None = None) -> List[TimeSeries]:
-        """Pronostica `n` (por defecto `horizon`) días tras el final de cada serie de `X`.
-        Devuelve la escala original de ventas."""
         self._check_trained()
         future_covariates = future_covariates or self.fut_ref
         x = x or self.x_ref
@@ -137,10 +115,6 @@ class LightGBM(BaseMLModel,mlflow.pyfunc.PythonModel):
         return self._to_original(predictions_tf, x)
 
     def backtest(self, x: List[TimeSeries], future_covariates: List[TimeSeries]) -> List[List[TimeSeries]]:
-        """Backtesting de darts con ventana expansiva: el primer pronóstico empieza en
-        `backtest_start`; en cada paso se (re)ajusta con lo previo, se pronostica `horizon`
-        y la ventana avanza `backtest_stride`. No necesita que el modelo esté entrenado.
-        Devuelve, por serie, la lista de pronósticos (escala original)."""
         xt = self._transform(x)
         windows_t = self._build_model().historical_forecasts(
             series=xt,
@@ -177,16 +151,12 @@ class LightGBM(BaseMLModel,mlflow.pyfunc.PythonModel):
                           'min': float(np.min(per_window)), 'max': float(np.max(per_window)),
                           'n_windows': n_windows, 'per_window': per_window}}
 
-    # ------------------------------------------------------------------
-    # Evaluación
-    # ------------------------------------------------------------------
     def evaluate(self, x_train: List[TimeSeries], x_val: List[TimeSeries] | None = None,
                  metric: BaseMetric | None = None, *,
                  future_covariates: List[TimeSeries]) -> Dict[str, float]:
-        """test_<metric>: backtesting sobre X_train (ventana expansiva).
-        eval_<metric>:   hold-out X_val, con el modelo entrenado con todo X_train (opcional)."""
+
         metric = metric or PooledRmsle()
-        name = metric.metric_name                      # el objeto metric no se modifica
+        name = metric.metric_name
         store = self.info.setdefault('metrics', {})
         results: Dict[str, float] = {}
 

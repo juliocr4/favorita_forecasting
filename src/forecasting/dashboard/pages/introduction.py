@@ -24,7 +24,7 @@ al final de los datos de entrenamiento.
 no permite predicciones negativas.
 
 ### Enfoque
-Un baseline estacional (**Naive**) y modelos globales (**LightGBM**) entrenados sobre
+Un baseline estacional (**Naive**) y modelos globales (**LinearRegression**) y (**LightGBM**) entrenados sobre
 `log1p(sales)`, con covariables estaticas (tienda, familia) y feriados como covariables
 de futuro. La evaluacion usa backtesting con ventana expansiva.
         """

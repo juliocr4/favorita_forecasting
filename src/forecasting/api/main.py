@@ -1,20 +1,15 @@
-"""API del ejemplo: predice las emisiones de CO₂ de un vehículo y registra cada predicción en la BD.
-
-Endpoints:  GET /health · GET /modelo · POST /predict · GET /datos · GET /predicciones · GET /docs
-Variables de entorno: DATABASE_URL, MODEL_PATH (por defecto /models/modelo.joblib)
-"""
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import joblib
 import darts
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI
 from sqlalchemy import insert, inspect, select
 from pydantic import TypeAdapter, ValidationError
-from typing import List, Tuple, Annotated
+from typing import List
 import numpy as np
-from datetime import datetime, timezone,date
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
 
 from forecasting.configuration import get_logger, get_gl_config
@@ -33,9 +28,9 @@ models_data: dict = {}
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI):
     """Al arrancar: carga el modelo una sola vez y crea la tabla de predicciones si no existe."""
-    for model_name in os.listdir(models_obj_path):
+    models_ls = [f for f in os.listdir(models_obj_path) if os.path.isfile(os.path.join(models_obj_path, f))]
+    for model_name in models_ls:
         model_dict: dict = {}
-
         model_path = Path(models_obj_path)/model_name
         model_obj = joblib.load(model_path.with_suffix(".joblib"))
         model_dict["modelo"] = model_obj

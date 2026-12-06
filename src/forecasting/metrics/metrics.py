@@ -15,7 +15,7 @@ class PooledRmsle(BaseMetric):
             preds: List[TimeSeries]) -> float:
         a = np.concatenate([s.values().ravel() for s in actuals])
         p = np.concatenate([s.values().ravel() for s in preds])
-        return np.sqrt(np.mean((np.log1p(p) - np.log1p(a)) ** 2))
+        return np.sqrt(np.mean((np.log1p(np.clip(a=p, a_min=0, a_max=None)) - np.log1p(np.clip(a=a, a_min=0, a_max=None))) ** 2))
 
 class PooledRmse(BaseMetric):
     def __init__(self):

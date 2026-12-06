@@ -19,6 +19,7 @@ def build_dataframe(target_df: pd.DataFrame,
     dl_processed = Path(get_dl_paths().processed)
 
     holidays = holiday if holiday is not None else pd.read_csv(dl_processed/'holiday.csv', parse_dates=['date'])
+    holidays = holidays[holidays.transferred == False]
     stores = store if store is not None else pd.read_csv(dl_processed/'store.csv')
 
     n = len(target_df)

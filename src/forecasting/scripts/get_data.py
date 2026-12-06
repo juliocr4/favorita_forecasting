@@ -1,5 +1,5 @@
 from forecasting.configuration import get_logger, get_dl_paths
-from forecasting.etl import get_kaggle_data
+from forecasting.etl.extract import get_kaggle_data
 
 from pydantic import ValidationError
 

@@ -1,7 +1,7 @@
 import streamlit as st
 import plotly.graph_objects as go
 import numpy as np
-import pandas as pd
+from forecasting.metrics import  PooledRmsle
 
 from forecasting.dashboard.utils import list_models, load_model_card, load_data, get_forecasted_data
 
@@ -31,6 +31,7 @@ def page_models():
 
         s = actuals[(actuals["store_nbr"] == store) & (actuals["family"] == family)].sort_values("date")
         t = predicts[(predicts["store_nbr"] == store) & (predicts["family"] == family)].sort_values("date")
+
         if s.empty:
             st.warning("No hay datos de backtesting para esa combinación.")
         else:
@@ -41,8 +42,8 @@ def page_models():
             fig.update_layout(title=f"Tienda {store} | {family}", hovermode="x unified")
             st.plotly_chart(fig, use_container_width=True)
 
-            rmsle = float(np.sqrt(np.mean((np.log1p(s["sales"].clip(lower=0))
-                                           - np.log1p(t["sales"].clip(lower=0))) ** 2)))
+            rmsle = float(np.sqrt(np.mean((np.log1p(s["sales"].clip(lower=0).values)
+                                           - np.log1p(t["sales"].clip(lower=0)).values) ** 2)))
             st.metric("RMSLE (esta serie)", f"{rmsle:.4f}")
 
     st.divider()

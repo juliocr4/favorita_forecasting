@@ -1,6 +1,5 @@
 from forecasting.models import BaseMLModel
 from forecasting.metrics import BaseMetric, PooledRmsle
-from forecasting.utils.utils import backtest_to_frame
 
 from darts.models import NaiveSeasonal
 from darts import TimeSeries
@@ -8,7 +7,7 @@ from typing import List, Dict
 from datetime import datetime
 import numpy as np
 import darts
-from pathlib import Path
+
 
 class Naive(BaseMLModel):
     def __init__(self,
@@ -39,19 +38,12 @@ class Naive(BaseMLModel):
         self.info.update({'last_training': datetime.now().date(), 'n_samples_train': len(x_train[0])})
 
     def predict(self, x: List[TimeSeries] | None = None, future_covariates: List[TimeSeries] | None = None, n: int | None = None) -> List[TimeSeries]:
-        """Pronostica los `n` (por defecto `horizon`) días posteriores al final de la
-                serie de entrenamiento de cada modelo. `X` se ignora (solo por compatibilidad
-                con la interfaz base): un modelo local siempre continúa desde donde terminó su fit."""
         if not self.is_trained:
             raise RuntimeError("You must call 'train()' before calling 'predict()'.")
         n = n if n else self.horizon
         return [model.predict(n) for model in self.models]
 
     def backtest(self, x: List[TimeSeries], future_covariates: List[TimeSeries] | None = None) -> List[List[TimeSeries]]:
-        """Backtesting de darts: el primer pronóstico empieza en `start` (70% por defecto);
-        en cada paso se ajusta con los datos previos, se pronostica `horizon`, la ventana
-        avanza `stride` y se reentrena. Con train_length=None la ventana de ajuste crece.
-        Devuelve, por serie, la lista de pronósticos de cada ventana."""
         start_format = 'value' if isinstance(self.start, float) else 'position'
         return [
             model.historical_forecasts(
@@ -77,16 +69,15 @@ class Naive(BaseMLModel):
                  stride: int | None = 10
                  ) -> Dict[str, float]:
 
-        self.start = start  # float => proporción de la serie; int => posición
-        self.train_length = train_length  # None => ventana expansiva
-        self.stride = stride or self.horizon  # avance entre ventanas (por defecto, sin solapar)
+        self.start = start
+        self.train_length = train_length
+        self.stride = stride or self.horizon
 
         if not self.is_trained:
             raise RuntimeError("You must call 'train()' before calling 'evaluate()'.")
         metric = metric or PooledRmsle()
         name = metric.metric_name
 
-        # 1) Backtesting sobre train: primeras ventanas => train_, últimas => test_
         bt = self.backtest(x_train)  # bt[i][w]
         n_windows = {len(f) for f in bt}
         if len(n_windows) != 1:
@@ -116,7 +107,6 @@ class Naive(BaseMLModel):
             'max': round(float(np.max(per_window)),2),
         }
 
-        # 2) Evaluación opcional sobre el hold-out (debe empezar justo tras X_train)
         if x_val:
             predictions = self.predict()
             trues = [v.slice_intersect(p) for v, p in zip(x_val, predictions)]

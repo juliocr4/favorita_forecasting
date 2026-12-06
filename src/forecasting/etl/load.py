@@ -80,7 +80,8 @@ def load(
 
         csv_name = model.lower() + '.csv'
 
-        # TODO: Buscar la forma no tener que volver a escribir los error handling
+        # TODO: Buscar la forma de no tener que volver a escribir los manejos de errores
+        #   que ya se han hecho antes.
         df = pd.read_csv(processed_dir/csv_name)
         if model == 'Train':
             sample_size = get_gl_config().sample_size
